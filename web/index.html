@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nova OS | 32-bit boot console</title><link rel="stylesheet" href="style.css"></head><body><main>
+<header><p class="eyebrow">TECHNOVA LABS · OPERATING SYSTEM LAB</p><h1>Nova OS</h1><p>Developed by E Hemanathan</p><p>Original 32-bit x86 bootloader and kernel. First verified milestone: a bootable console.</p></header>
+<section><h2>Downloads</h2><div class="actions"><a class="button" href="downloads/novaos-i386-bios-image.zip" download>Download BIOS image ZIP</a><a class="button" href="downloads/novaos-virtualbox-candidate.zip" download>Download VirtualBox candidate ZIP</a><a href="downloads/SHA256SUMS.txt">SHA-256 checksums</a></div>
+<p><strong>Try in a VM first.</strong> This experimental image is not an installer and must not be used on an internal system disk. No UEFI or Secure Boot support.</p></section>
+<section><h2>Compatibility and verification</h2><ul>
+<li><strong>v86 emulator:</strong> Boot verified with a legacy BIOS. The 32-bit kernel displayed the boot credit and responded to console commands.</li>
+<li><strong>VirtualBox:</strong> Candidate VMDK and matching raw backing file packaged together. Legacy BIOS configuration only. Actual VirtualBox boot is not yet verified.</li>
+<li><strong>Physical computers:</strong> Legacy BIOS and compatible x86 hardware are the target; boots on real machines and USB media have not been verified. UEFI-only systems are not supported.</li>
+<li><strong>64-bit x86 build:</strong> planned; no verified 64-bit download is available yet.</li>
+<li><strong>Files and apps:</strong> No filesystem, Linux program support, package manager, networking, or desktop yet. No real-time scheduling guarantee.</li></ul></section>
+<section><h2>Observed emulator output</h2><img src="emulator-console.png" alt="Actual emulator verification showing Nova OS 32-bit and the boot credit, followed by console command output."><p><a href="https://github.com/TechNovaLabsX/NovaOS">Source and build notes on GitHub</a></p></section>
+</main></body></html>

@@ -1,0 +1,3 @@
+c73f7aeac954ec86fe6672dfcdff8fdd27aa80824f14079324d417ebad3a6061  novaos-i386-bios.img
+44a2b608a335c0b671e903946b24cbcb1e87526d3470e6fc481cd42561630e0c  novaos-i386-bios-image.zip
+a405dcad2a91f7bbb9b6e4f7836f46cf43ed9f92fb3af405642727e51598e480  novaos-virtualbox-candidate.zip
