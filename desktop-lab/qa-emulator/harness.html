@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Nova OS emulator verification</title>
+<style>body{background:#0f1626;color:#e5f1ff;font:16px system-ui;margin:30px} pre{font:16px monospace;white-space:pre-wrap} #screen {color:#fff;background:#000;width:max-content} #screen div{white-space:pre;font:14px/14px monospace}</style>
+<h1>Nova OS emulator verification</h1><div id="screen"></div><pre id="serial"></pre>
+<script src="build/libv86.js"></script>
+<script>
+const emu=new V86({wasm_path:'build/v86.wasm',memory_size:32*1024*1024,vga_memory_size:4*1024*1024,bios:{url:'bios/seabios.bin'},vga_bios:{url:'bios/vgabios.bin'},hda:{url:'../build/novaos-i386-bios.img',async:false},screen_container:document.getElementById('screen'),autostart:true});
+const el=document.getElementById('serial');window.nova=emu;let stages=0;
+emu.add_listener('serial0-output-byte',byte=>{
+ if(byte!==13)el.textContent+=String.fromCharCode(byte);
+ const s=el.textContent;
+ if(stages===0&&s.includes('> ')){stages++;setTimeout(()=>emu.serial0_send('help\n'),100);}
+ else if(stages===1&&s.includes('help  info  files  clear')){stages++;setTimeout(()=>emu.serial0_send('info\n'),100);}
+ else if(stages===2&&s.includes('i386 protected-mode kernel.')){stages++;setTimeout(()=>emu.serial0_send('files\n'),100);}
+});
+</script>

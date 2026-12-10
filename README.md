@@ -31,3 +31,7 @@ The source is under `src/`. The kernel does not link a hosted C runtime and does
 ## Milestone verification
 
 Verified that actual emulator VGA output matched the packed logo frame, then observed the 32-bit console banner and attributed credit, then executed `help`, `info`, and `files` through the test emulator serial channel. The boot signature, raw asset, package contents, and checksum were checked independently. Package verification does not prove host or VirtualBox compatibility.
+
+## Native desktop lab source
+
+The [i386 desktop lab](desktop-lab/README.md) contains the latest source-only work on the independently written graphical desktop. It includes a virtual mouse, Text Editor and Sketch with temporary in-memory work only. The existing downloadable preview has not been replaced by this lab.
