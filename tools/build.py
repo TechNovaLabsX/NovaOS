@@ -2,6 +2,7 @@
 from pathlib import Path
 from subprocess import run
 import hashlib
+import zlib
 root=Path(__file__).resolve().parents[1]
 build=root/"build"
 if build.is_symlink():
@@ -23,7 +24,10 @@ cmd("ld","-m","elf_i386","-Ttext","0x7c00","--oformat","binary","-o","build/boot
 boot=(build/"boot.bin").read_bytes()
 if len(boot)!=512 or boot[-2:]!=b"\x55\xaa":
     raise SystemExit("Invalid boot record.")
-image=boot+kernel+bytes(size*512-len(kernel))
+splash=zlib.decompress((root/"src/splash-vga.zlib").read_bytes())
+if len(splash)!=768+320*200 or any(p>63 for p in splash[:768]):
+    raise SystemExit("Invalid VGA artwork.")
+image=boot+kernel+bytes(size*512-len(kernel))+splash.ljust(127*512,b"\0")
 image=image.ljust(1_048_576,b"\0")
 out=build/"novaos-i386-bios.img"
 if out.is_symlink():
