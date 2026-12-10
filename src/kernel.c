@@ -57,10 +57,25 @@ static void command(const char *s){
  else if(equals(s,"clear"))clear();
  else if(*s)say("Unknown command. Try help.\n");
 }
+static void boot_wordmark(void){
+ /* Seven five-cell-wide glyphs, drawn directly as VGA blocks. */
+ static const u8 title[7][7]={
+  {17,25,25,21,19,19,17},{0,0,14,17,17,17,14},{0,0,17,17,17,10,4},
+  {0,0,14,1,15,17,15},{0,0,0,0,0,0,0},{14,17,17,17,17,17,14},{15,16,16,14,1,1,30}
+ };
+ static const char credit[]="Developed by E Hemanathan";
+ static const char serial_title[]="Nova OS 32-bit\r\n";
+ for(u32 y=0;y<7;y++)for(u32 letter=0;letter<7;letter++)for(u32 x=0;x<5;x++)
+  if(title[letter][y]&(16U>>x))vga[(y+1)*WIDTH+19+letter*6+x]=0x0bdb;
+ for(u32 i=0;serial_title[i];i++)serial(serial_title[i]);
+ cursor=9*WIDTH+(WIDTH-(sizeof(credit)-1))/2;
+ say(credit);
+ put('\n');put('\n');
+}
 void kernel_main(void){
  char line[48];u32 length=0;
  clear();serial_init();
- say("Nova OS 32-bit\nDeveloped by E Hemanathan\n");
+ boot_wordmark();
  say("Experimental boot console. Type help.\n\n> ");
  for(;;){
   char c=input();
