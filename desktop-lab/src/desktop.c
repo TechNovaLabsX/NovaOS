@@ -113,6 +113,23 @@ static uint32_t hexcolor(unsigned rgb8){
 static void panel(int x,int y,int w,int h,unsigned rgb8){
  wide_box(x,y,w,h,hexcolor(rgb8));
 }
+/* Rounded surfaces are drawn directly into the native framebuffer. */
+static void round_panel(int x,int y,int w,int h,int r,unsigned col){
+ for(int row=0;row<h;row++){
+  int edge=row<h-1-row?row:h-1-row;
+  int inset=0;
+  if(edge<r){
+   int dy=r-edge;
+   while(inset<r&&(r-inset)*(r-inset)+dy*dy>r*r)inset++;
+  }
+  panel(x+inset,y+row,w-2*inset,1,col);
+ }
+}
+static void card(int x,int y,int w,int h,int r,unsigned edge,unsigned surface){
+ round_panel(x,y,w,h,r,edge);
+ round_panel(x+1,y+1,w-2,h-2,r-1,surface);
+}
+static unsigned ui_accent(void){return accent==ALT?0xb2a2fb:0x73ded2;}
 static void file_icon(int x,int y,int sel){
  panel(x,y,32,34,sel?0x26b5cb:0x4f879f);
  panel(x+5,y+5,22,24,0x17243a);
@@ -121,10 +138,12 @@ static void file_icon(int x,int y,int sel){
 static void wide_dock(void){
  static const char *const names[]={"FILES","TERMINAL","SETTINGS","EDITOR","SKETCH","CALC"};
  static const char *const keys[]={"F1","F2","F3","F4","F5","F8"};
- panel(45,524,710,59,0x446578);panel(47,526,706,55,0x14283b);
+ round_panel(48,530,710,58,16,0x060e1a);
+ card(45,524,710,59,16,0x345766,0x101f2d);
  for(unsigned i=0;i<6;i++){
   int x=DOCK_LEFT+(int)i*DOCK_STEP;
-  panel(x,534,DOCK_WIDTH,38,active==i+1?0x235167:0x1a3446);
+  card(x,534,DOCK_WIDTH,38,8,active==i+1?0x486f77:0x263b4b,active==i+1?0x214951:0x192b3b);
+  if(active==i+1)round_panel(x+12,575,22,3,2,ui_accent());
   word(x+10,542,names[i],active==i+1?accent:TEXT,1);
   word(x+10,557,keys[i],MUTED,1);
   if(i==0){panel(x+76,544,24,17,0x53bdcc);panel(x+76,540,10,5,0x53bdcc);}
@@ -136,12 +155,15 @@ static void wide_dock(void){
  }
 }
 static void wide_window(const char *title){
- panel(68,87,665,402,0x0a1528);
- panel(63,81,665,402,0x477383);
- panel(65,83,661,398,0x18283b);
- panel(65,83,661,39,0x203952);
- word(83,95,title,WHITE,2);
- word(658,99,"ESC",MUTED,1);
+ round_panel(69,90,664,400,15,0x060d19);
+ card(63,81,665,402,15,0x406476,0x142334);
+ round_panel(65,83,661,44,13,0x1c3546);
+ panel(65,108,661,19,0x1c3546);
+ panel(65,126,661,1,0x355765);
+ round_panel(80,96,10,10,3,ui_accent());
+ word(103,96,title,WHITE,2);
+ card(642,91,70,26,7,0x4b6574,0x142636);
+ word(660,100,"ESC",TEXT,1);
 }
 #define NOTE_COLS 48
 #define NOTE_ROWS 14
@@ -157,13 +179,13 @@ static const unsigned paint_rgb[]={0x111d30,0x54dae0,0xb1a0f4,0xf3bd82};
 
 static void editor_draw(void){
  wide_window("TEXT EDITOR");
- panel(85,142,622,48,0x132238);
+ card(85,142,622,48,9,0x3c5d6d,0x162c3d);
  word(101,159,"UNTITLED.TXT",TEXT,2);
  panel(415,151,131,30,0x25445b);
  panel(557,151,135,30,0x25445b);
  word(426,162,"F6 KEEP IN RAM",accent,1);
  word(567,162,"F7 RESTORE COPY",TEXT,1);
- panel(85,200,622,217,0x091221);
+ card(85,200,622,217,9,0x344e62,0x091321);
  unsigned row=0,col=0,focus_row=0,focus_col=0;
  for(unsigned j=0;j<note.caret;j++){
   if(note.bytes[j]=='\n'){row++;col=0;}
@@ -198,7 +220,7 @@ static void sketch_surface(void){
 }
 static void sketch_draw(void){
  wide_window("SKETCH");
- panel(65,122,163,359,0x132338);
+ panel(65,127,163,342,0x112331);
  word(84,142,"INK",MUTED,1);
  for(unsigned i=1;i<=3;i++){
   int y=166+(int)(i-1)*44;
@@ -218,9 +240,10 @@ static void wide_draw(void);
 static const char calc_keys[16]={'7','8','9','/','4','5','6','*','1','2','3','-','C','0','=','+'};
 static void calc_draw(void){
  wide_window("CALCULATOR");
- panel(105,143,573,68,0x0c182a);
+ card(105,143,573,68,12,0x416272,0x0b1827);
+ word(125,152,"RESULT",MUTED,1);
  char result[24];nova_calc_text(&calculator,result);
- word(125,158,result,calculator.error?ALT:WHITE,3);
+ word(125,175,result,calculator.error?ALT:WHITE,3);
  if(calculator.op){
   char op[2]={calculator.op,0};word(633,164,op,accent,3);
  }
@@ -228,7 +251,8 @@ static void calc_draw(void){
   int x=147+(i%4)*124,y=231+(i/4)*47;
   char label[2]={calc_keys[i],0};
   uint32_t shade=i==12?0x62334e:i==14?0x236272:i%4==3?0x275061:0x204056;
-  panel(x,y,109,38,shade);
+  round_panel(x,y+3,109,38,8,0x0a1625);
+  card(x,y,109,38,8,i==14?0x54988e:0x3e5366,shade);
   word(x+48,y+10,label,WHITE,2);
  }
  word(148,435,"WHOLE NUMBERS. C CLEARS. ESC RETURNS HOME.",MUTED,1);
@@ -252,25 +276,59 @@ static void editor_recover(void){
  nova_snapshot(&note,&saved_note);note_changed=0;
  serial_msg("editor: memory copy restored\n");
 }
+static void welcome_screen(void){
+ /* Original horizon art; no desktop images or third-party artwork. */
+ for(int x=0;x<800;x++){
+  unsigned n=(unsigned)x;
+  int a=419-(int)((n<360?n:800u-n)%360u)/5-(int)((n*17u)%37u)/8;
+  int b=461-(int)((n<515?n:1030-n)%515u)/10;
+  panel(x,a,1,526-a,0x153342);
+  panel(x,b,1,526-b,0x1a4450);
+ }
+ round_panel(51,94,449,347,17,0x091321);
+ card(46,88,449,347,17,0x436878,0x132637);
+ round_panel(72,111,40,40,10,0x1d4654);
+ panel(90,119,3,24,ui_accent());panel(80,130,23,3,ui_accent());
+ word(127,122,"TECHNOVA LABS",MUTED,1);
+ word(73,175,"NOVA OS",WHITE,5);
+ word(73,223,"YOUR DESKTOP WORKSPACE",accent,2);
+ panel(74,257,374,1,0x395c6b);
+ word(74,277,"OPEN AN APP FROM THE DOCK",TEXT,2);
+ word(74,306,"OR PICK A SHORTCUT ON THE RIGHT.",MUTED,1);
+ card(74,347,177,47,9,0x385e6c,0x1b3747);
+ card(263,347,184,47,9,0x385e6c,0x1b3747);
+ word(87,360,"32 BIT BIOS",WHITE,1);
+ word(87,377,"EMULATOR PREVIEW",MUTED,1);
+ word(277,360,"SESSION MEMORY",WHITE,1);
+ word(277,377,"NO DISK CHANGES",MUTED,1);
+ round_panel(521,94,232,347,16,0x091321);
+ card(516,88,232,347,16,0x416878,0x132637);
+ word(539,111,"QUICK LAUNCH",WHITE,2);
+ word(540,139,"CLICK OR PRESS A KEY",MUTED,1);
+ static const char *const app[]={"Files","Terminal","Settings","Calculator"};
+ static const char *const shortkey[]={"F1","F2","F3","F8"};
+ for(unsigned i=0;i<4;i++){
+  int ty=167+(int)i*57;
+  card(537,ty,188,45,9,0x3b6171,0x1b3848);
+  word(550,ty+14,app[i],TEXT,2);
+  word(691,ty+16,shortkey[i],accent,1);
+ }
+}
 static void wide_draw(void){
- for(int y=0;y<600;y++)panel(0,y,800,1,((unsigned)(8+y/42)<<16)|((unsigned)(16+y/24)<<8)|(unsigned)(33+y/12));
- panel(0,0,800,36,0x0b172b);panel(0,35,800,1,0x416575);
- word(24,11,"NOVA OS",accent,2);
- word(624,14,"DESKTOP PREVIEW 32-BIT",MUTED,1);
+ for(int y=0;y<600;y++)panel(0,y,800,1,((unsigned)(10+y/72)<<16)|((unsigned)(19+y/36)<<8)|(unsigned)(37+y/26));
+ panel(0,0,800,41,0x081522);panel(0,40,800,1,0x3b5f6b);
+ round_panel(17,11,21,21,5,0x163c48);
+ panel(25,15,3,13,ui_accent());panel(21,20,12,3,ui_accent());
+ word(48,14,"NOVA OS",WHITE,2);
+ word(158,16,"WORKSPACE",MUTED,1);
+ round_panel(614,10,167,23,7,0x17313e);
+ word(628,18,"32 BIT DESKTOP PREVIEW",MUTED,1);
  if(active==DESK){
-  for(int n=0;n<48;n++){int x=(n*113+23)%790,y=51+(n*97)%436;panel(x,y,1+(n%4==0),1,0x5c8494);}
-  for(int row=0;row<171;row++){
-   int h=row<86?row:170-row;
-   panel(400-h,132+row,h*2+1,1,0x22586c);
-   if(h>8)panel(404-h,132+row,(h-4)*2,1,0x194155);
-  }
-  panel(399,178,4,88,0x73e7f1);panel(357,221,88,4,0x73e7f1);
-  word(316,331,"NOVA OS",WHITE,4);
-  word(113,397,"FILES - TERMINAL - SETTINGS - EDITOR - SKETCH - CALC",MUTED,2);
+  welcome_screen();
  }else if(active==FILES){
   wide_window("FILES");
-  panel(65,122,163,359,0x132338);panel(228,122,1,359,0x47606c);
-  word(85,148,"LOCATIONS",MUTED,1);panel(78,177,137,37,0x25455a);
+  panel(65,127,163,342,0x112331);panel(228,127,1,342,0x476675);
+  word(85,148,"LOCATIONS",MUTED,1);card(78,177,137,37,7,0x436875,0x203c4b);
   word(90,190,"IMAGE",accent,2);word(87,225,"READ-ONLY",MUTED,1);
   word(254,149,"IMAGE DOCUMENTS",WHITE,2);
   if(viewing){
@@ -280,7 +338,7 @@ static void wide_draw(void){
   }else{
    for(unsigned i=0;i<3;i++){
     int x=252+(int)i*150;
-    panel(x,200,136,112,i==selection?0x285168:0x1e3348);
+    card(x,200,136,112,10,i==selection?0x4e8992:0x364f60,i==selection?0x254b57:0x1b3143);
     file_icon(x+51,219,i==selection);
     word(x+10,268,files[i].name,i==selection?accent:TEXT,1);
    }
@@ -288,7 +346,7 @@ static void wide_draw(void){
   }
  }else if(active==TERM){
   wide_window("TERMINAL");
-  panel(82,142,628,321,0x070f1e);
+  card(82,142,628,321,12,0x395969,0x080f1d);
   word(104,165,"NOVA SHELL",accent,2);
   word(104,212,"HELP  LS  INFO  CLEAR",MUTED,2);
   word(104,284,response,TEXT,2);
@@ -299,10 +357,10 @@ static void wide_draw(void){
  }else if(active==CALC){calc_draw();
  }else{
   wide_window("SETTINGS");
-  panel(65,122,166,359,0x132338);panel(78,146,140,41,0x285168);
+  panel(65,127,166,342,0x112331);card(78,146,140,41,8,0x44717e,0x224752);
   word(91,162,"APPEARANCE",accent,1);
   word(252,149,"ACCENT COLOR",WHITE,2);
-  panel(254,204,202,77,0x1e3348);panel(469,204,202,77,0x1e3348);
+  card(254,204,202,77,10,0x436776,0x1b3747);card(469,204,202,77,10,0x436776,0x1b3747);
   panel(270,226,24,24,0x37d6df);panel(485,226,24,24,0xbaa2ef);
   word(305,232,"1 CYAN",TEXT,2);word(521,232,"2 VIOLET",TEXT,2);
   word(254,441,"CHANGES APPLY UNTIL NEXT BOOT.",MUTED,1);
@@ -470,6 +528,12 @@ static int inside(int left,int top,int width,int height){
 static void click_point(void){
  for(unsigned i=0;i<6;i++)if(inside(DOCK_LEFT+DOCK_STEP*(int)i,534,DOCK_WIDTH,38)){
   key((uint8_t)(i==5?66:59+i),0);return;
+ }
+ if(active==DESK){
+  static const uint8_t shortcut[]={59,60,61,66};
+  for(unsigned i=0;i<4;i++)if(inside(537,167+(int)i*57,188,45)){
+   key(shortcut[i],0);return;
+  }
  }
  if(active!=DESK&&inside(641,83,85,39)){key(1,0);return;}
  if(active==CALC){
