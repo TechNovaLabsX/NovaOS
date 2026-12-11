@@ -2,6 +2,10 @@
 
 This is a native, independently written Nova OS kernel and boot pipeline, not a browser UI. The tested target is the v86 x86 legacy BIOS emulator. The lab is not a physical PC release, Android APK, UEFI image, or VirtualBox certification.
 
+## New desktop design
+
+The 800 × 600 desktop now includes an original landscape, a top status bar, a six-app dock with an active indicator, and quick-launch cards for Files, Terminal, Settings and Calculator. The main app windows share a consistent header with a clickable Esc button. The 320 × 200 fallback retains the previous layout.
+
 ## What runs
 
 - Original multi-stage boot animation, drawn by its BIOS loader: glint trail, emblem, separate text reveal, loading dots. Two short startup notes use a compatible PC speaker.
@@ -24,6 +28,7 @@ Place a matching local v86 test build in `qa-emulator/build/` and SeaBIOS plus V
     python qa-emulator/mouse.py
     python qa-emulator/workspace.py
     python qa-emulator/calculator.py
+    python qa-emulator/desktop_ui.py
 
 The test runner uses localhost, feeds real virtual keyboard/mouse events, checks rendered framebuffer changes, and writes screenshots and test logs into the build folder. The optional keyboard fallback handles the base three apps, not the new 800 × 600 editor or sketch.
 
