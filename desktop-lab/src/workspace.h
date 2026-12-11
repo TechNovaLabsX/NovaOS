@@ -13,4 +13,12 @@ void nova_move(struct nova_document*, int);
 void nova_snapshot(struct nova_document*, const struct nova_document*);
 struct nova_sketch {uint8_t pixels[NOVA_CANVAS_H][NOVA_CANVAS_W];};
 int nova_draw_stroke(struct nova_sketch*, int, int, int, int, uint8_t);
+enum { NOVA_CALC_MAX = 99999999 };
+struct nova_calculator {
+  int32_t value, left;
+  char op;
+  uint8_t phase, error;
+};
+int nova_calc_press(struct nova_calculator*, char);
+void nova_calc_text(const struct nova_calculator*, char out[24]);
 #endif
