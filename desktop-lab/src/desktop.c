@@ -5,7 +5,10 @@
 #include <stdint.h>
 
 enum { DARK=1, PANEL, BORDER, TEXT, CYAN, MUTED, INSET, ALT, WHITE };
-enum { DESK, FILES, TERM, PREF, EDITOR, SKETCH };
+enum { DESK, FILES, TERM, PREF, EDITOR, SKETCH, CALC };
+#define DOCK_LEFT 56
+#define DOCK_STEP 115
+#define DOCK_WIDTH 108
 static const nova_surface screen={(volatile uint8_t*)0xa0000,320,200,320};
 static volatile uint32_t *linear;
 static unsigned linestride;
@@ -79,8 +82,9 @@ static void word(int x,int y,const char *s,uint8_t color,int scale){
   static const uint8_t next[]={16,8,4,2,4,8,16};
   static const uint8_t slash[]={1,2,2,4,8,8,16};
   static const uint8_t comma[]={0,0,0,0,12,4,8};
+  static const uint8_t plus[]={0,4,4,31,4,4,0},times[]={0,0,17,10,4,10,17},equals[]={0,0,31,0,31,0,0};
   if(c>='A'&&c<='Z')g=glyphs[c-'A'];else if(c>='a'&&c<='z')g=lowercase[c-'a'];else if(c>='0'&&c<='9')g=glyphs[c-'0'+26];
-  else if(c=='-')g=minus;else if(c==':')g=colon;else if(c=='.')g=dot;else if(c=='>')g=next;else if(c=='/')g=slash;else if(c==',')g=comma;
+  else if(c=='-')g=minus;else if(c==':')g=colon;else if(c=='.')g=dot;else if(c=='>')g=next;else if(c=='/')g=slash;else if(c==',')g=comma;else if(c=='+')g=plus;else if(c=='*')g=times;else if(c=='=')g=equals;
   if(g)for(int r=0;r<7;r++)for(int k=0;k<5;k++)if(g[r]&(16>>k))box(x+k*scale,y+r*scale,scale,scale,color);
  }
 }
@@ -115,12 +119,12 @@ static void file_icon(int x,int y,int sel){
  panel(x+9,y+12,14,2,0x78dced);panel(x+9,y+18,14,2,0x78dced);
 }
 static void wide_dock(void){
- static const char *const names[]={"FILES","TERMINAL","SETTINGS","EDITOR","SKETCH"};
- static const char *const keys[]={"F1","F2","F3","F4","F5"};
- panel(89,524,622,59,0x446578);panel(91,526,618,55,0x14283b);
- for(unsigned i=0;i<5;i++){
-  int x=101+(int)i*122;
-  panel(x,534,112,38,active==i+1?0x235167:0x1a3446);
+ static const char *const names[]={"FILES","TERMINAL","SETTINGS","EDITOR","SKETCH","CALC"};
+ static const char *const keys[]={"F1","F2","F3","F4","F5","F8"};
+ panel(45,524,710,59,0x446578);panel(47,526,706,55,0x14283b);
+ for(unsigned i=0;i<6;i++){
+  int x=DOCK_LEFT+(int)i*DOCK_STEP;
+  panel(x,534,DOCK_WIDTH,38,active==i+1?0x235167:0x1a3446);
   word(x+10,542,names[i],active==i+1?accent:TEXT,1);
   word(x+10,557,keys[i],MUTED,1);
   if(i==0){panel(x+76,544,24,17,0x53bdcc);panel(x+76,540,10,5,0x53bdcc);}
@@ -128,6 +132,7 @@ static void wide_dock(void){
   if(i==2){panel(x+82,543,16,16,0x53bdcc);panel(x+86,547,8,8,0x1a3446);}
   if(i==3)file_icon(x+83,541,active==EDITOR);
   if(i==4){panel(x+86,541,15,15,0xa998e9);panel(x+78,550,15,15,0x6adadf);}
+  if(i==5){word(x+82,542,"+",CYAN,2);}
  }
 }
 static void wide_window(const char *title){
@@ -146,6 +151,7 @@ static void wide_window(const char *title){
 static struct nova_document note,saved_note;
 static uint8_t has_saved,note_changed,shift_down;
 static struct nova_sketch sketch;
+static struct nova_calculator calculator;
 static uint8_t paint_color=1,clear_armed;
 static const unsigned paint_rgb[]={0x111d30,0x54dae0,0xb1a0f4,0xf3bd82};
 
@@ -208,6 +214,34 @@ static void sketch_draw(void){
  sketch_surface();
  word(252,437,"SESSION ONLY - NO FILE EXPORT",MUTED,1);
 }
+static void wide_draw(void);
+static const char calc_keys[16]={'7','8','9','/','4','5','6','*','1','2','3','-','C','0','=','+'};
+static void calc_draw(void){
+ wide_window("CALCULATOR");
+ panel(105,143,573,68,0x0c182a);
+ char result[24];nova_calc_text(&calculator,result);
+ word(125,158,result,calculator.error?ALT:WHITE,3);
+ if(calculator.op){
+  char op[2]={calculator.op,0};word(633,164,op,accent,3);
+ }
+ for(int i=0;i<16;i++){
+  int x=147+(i%4)*124,y=231+(i/4)*47;
+  char label[2]={calc_keys[i],0};
+  uint32_t shade=i==12?0x62334e:i==14?0x236272:i%4==3?0x275061:0x204056;
+  panel(x,y,109,38,shade);
+  word(x+48,y+10,label,WHITE,2);
+ }
+ word(148,435,"WHOLE NUMBERS. C CLEARS. ESC RETURNS HOME.",MUTED,1);
+}
+static void calc_input(char c){
+ if(nova_calc_press(&calculator,c)){
+  if(c=='='||c=='\n'){
+   char result[24];nova_calc_text(&calculator,result);
+   serial_msg("calculator: ");serial_msg(result);serial_msg("\n");
+  }
+  wide_draw();
+ }
+}
 static void editor_capture(void){
  nova_snapshot(&saved_note,&note);
  has_saved=1;note_changed=0;
@@ -232,7 +266,7 @@ static void wide_draw(void){
   }
   panel(399,178,4,88,0x73e7f1);panel(357,221,88,4,0x73e7f1);
   word(316,331,"NOVA OS",WHITE,4);
-  word(160,397,"FILES - TERMINAL - SETTINGS - EDITOR - SKETCH",MUTED,2);
+  word(113,397,"FILES - TERMINAL - SETTINGS - EDITOR - SKETCH - CALC",MUTED,2);
  }else if(active==FILES){
   wide_window("FILES");
   panel(65,122,163,359,0x132338);panel(228,122,1,359,0x47606c);
@@ -262,6 +296,7 @@ static void wide_draw(void){
   panel(128+used*12,362,9,2,0x5bd9dd);
  }else if(active==EDITOR){editor_draw();
  }else if(active==SKETCH){sketch_draw();
+ }else if(active==CALC){calc_draw();
  }else{
   wide_window("SETTINGS");
   panel(65,122,166,359,0x132338);panel(78,146,140,41,0x285168);
@@ -340,7 +375,13 @@ static void key(uint8_t scan, uint8_t extra){
   serial_msg(active==FILES?"desktop: files\n":active==TERM?"desktop: terminal\n":active==EDITOR?"desktop: editor\n":active==SKETCH?"desktop: sketch\n":"desktop: settings\n");
   draw();return;
  }
+ if(linear&&!extra&&scan==66){active=CALC;viewing=0;clear_armed=0;serial_msg("desktop: calculator\n");draw();return;}
  char c=(!extra&&scan<sizeof(keys))?keys[scan]:0;
+ if(active==CALC){
+  if(!extra&&scan==13)c=shift_down?'+':'=';
+  else if(!extra&&scan==9&&shift_down)c='*';
+  calc_input(c);return;
+ }
  if(active==FILES){
   if(viewing && c=='\b'){viewing=0;}
   else if(!viewing && c=='\n'){viewing=1;serial_msg("file: ");serial_msg(files[selection].name);serial_msg(" ");serial_msg(files[selection].first);serial_msg("\n");}
@@ -427,10 +468,14 @@ static int inside(int left,int top,int width,int height){
  return mouse_x>=left&&mouse_x<left+width&&mouse_y>=top&&mouse_y<top+height;
 }
 static void click_point(void){
- for(unsigned i=0;i<5;i++)if(inside(101+122*(int)i,534,112,38)){
-  key((uint8_t)(59+i),0);return;
+ for(unsigned i=0;i<6;i++)if(inside(DOCK_LEFT+DOCK_STEP*(int)i,534,DOCK_WIDTH,38)){
+  key((uint8_t)(i==5?66:59+i),0);return;
  }
  if(active!=DESK&&inside(641,83,85,39)){key(1,0);return;}
+ if(active==CALC){
+  for(int i=0;i<16;i++)if(inside(147+(i%4)*124,231+(i/4)*47,109,38)){calc_input(calc_keys[i]);return;}
+ }
+
  if(active==EDITOR){
   if(inside(415,151,131,30)){key(64,0);return;}
   if(inside(557,151,135,30)){key(65,0);return;}
