@@ -4,7 +4,7 @@ This is a native, independently written Nova OS kernel and boot pipeline, not a 
 
 ## New desktop design
 
-The 800 × 600 desktop uses a light workspace with persistent app navigation on the left, a redesigned Overview, and matching app panels. The sidebar switches directly between apps. Overview or Esc returns home. The old tile grid and bottom dock have been removed. The 320 × 200 fallback retains its previous layout.
+The 800 × 600 native desktop opens with an original aurora wallpaper, floating app launcher, in-session recent app and dock. Click within the search box (or press Tab), type an app name and press Enter to open the first match. Esc clears the query and goes Home. F9 or the top-right control switches the entire desktop and apps between dark and light. No external icons, wallpaper or screenshot are embedded. No account creation, password sign-in, biometrics, or real lock screen is implemented.
 
 ## What runs
 
@@ -15,7 +15,7 @@ The 800 × 600 desktop uses a light workspace with persistent app navigation on 
 - F5 Sketch: choose cyan, violet or amber, then hold and drag the left mouse button in the canvas. Two consecutive clicks on **Clear sketch** clear the current canvas. The picture remains only during the current boot; no file export.
 - The desktop supports the virtual PS/2 mouse and keyboard. No host disk is opened, shared or written. Reboot clears the editor and sketch.
 
-- F8 or Calculator in the sidebar opens the Calculator. Use whole numbers with +, -, ×, and ÷. Division truncates towards zero; C clears; Enter or = evaluates. Supports magnitude up to 99,999,999 and visibly rejects division by zero/overflow. Calculator state is session-only.
+- F8 or Calculator in the dock opens the Calculator. Use whole numbers with +, -, ×, and ÷. Division truncates towards zero; C clears; Enter or = evaluates. Supports magnitude up to 99,999,999 and visibly rejects division by zero/overflow. Calculator state is session-only.
 
 ## Build and test
 
