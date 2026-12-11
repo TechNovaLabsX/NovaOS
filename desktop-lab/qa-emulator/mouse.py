@@ -16,6 +16,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server:
   log=page.locator("#serial")
   expect(log).to_contain_text("desktop: mouse ready",timeout=12000)
   expect(log).to_contain_text("Nova OS native desktop ready")
+  page.evaluate("window.nova.keyboard_send_scancodes([1,129])")
+  page.wait_for_timeout(150)
   for _ in range(6):
    page.evaluate("window.nova.bus.send('mouse-delta',[-57,38])")
    page.wait_for_timeout(150)
