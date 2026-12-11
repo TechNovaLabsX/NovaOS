@@ -51,11 +51,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server:
             page.evaluate("window.nova.bus.send('mouse-click',[false,false,false])")
             page.wait_for_timeout(90)
         for idx in [12,1,11,10,14]:
-            click(147+(idx%4)*124+50,231+(idx//4)*47+18)
+            click(205+(idx%4)*124+50,231+(idx//4)*47+18)
         expect(log).to_contain_text('calculator: 5')
         snap('mouse-keypad')
         key(1);expect(log).to_contain_text('desktop: home')
-        click(608,411)
+        click(59,442)
         candidates=log.inner_text()
         assert candidates.count('desktop: calculator')==2
         snap('reopened')
