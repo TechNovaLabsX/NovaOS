@@ -55,7 +55,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server:
         expect(log).to_contain_text('calculator: 5')
         snap('mouse-keypad')
         key(1);expect(log).to_contain_text('desktop: home')
-        click(680,550)
+        click(608,411)
         candidates=log.inner_text()
         assert candidates.count('desktop: calculator')==2
         snap('reopened')
