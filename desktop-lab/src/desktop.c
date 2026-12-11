@@ -56,7 +56,18 @@ static void serial_msg(const char *s){
 }
 #define WORK_X 58
 static int render_x;
-static uint8_t dark_ui=0, skin_app, recent, launcher_open;
+static unsigned fb_w=800,fb_h=600;
+static int fb_x(int x){return (int)(fb_w-(800u*fb_h/600u))/2+x*(int)fb_h/600;}
+static int fb_y(int y){return y*(int)fb_h/600;}
+static void physical_box(int x,int y,int w,int h,uint32_t col){
+ for(int row=0;row<h;row++){
+  volatile uint32_t *dst=linear+(unsigned)(y+row)*linestride+x;
+  unsigned n=(unsigned)w;
+  __asm__ volatile("cld; rep stosl":"+D"(dst),"+c"(n):"a"(col):"memory");
+ }
+}
+
+static uint8_t dark_ui=1, skin_app, recent, launcher_open=1;
 static char query[23];
 static uint8_t qlen,search_on;
 static uint32_t color(unsigned c){
@@ -74,7 +85,8 @@ static void wide_box(int x,int y,int w,int h,uint32_t col){
  if(x>=800||y>=600||w<=0||h<=0)return;
  if(w>800-x)w=800-x;
  if(h>600-y)h=600-y;
- for(int row=0;row<h;row++)for(int j=0;j<w;j++)linear[(unsigned)(y+row)*linestride+x+j]=col;
+ int xx=fb_x(x),yy=fb_y(y);
+ physical_box(xx,yy,fb_x(x+w)-xx,fb_y(y+h)-yy,col);
 }
 static void box(int x,int y,int w,int h,uint8_t c){
  if(linear)wide_box(x,y,w,h,color(c));
@@ -273,17 +285,22 @@ static const char *const nav_label[]={"Overview","Files","Terminal","Settings","
 static const char *const nav_key[]={"Esc","F1","F2","F3","F4","F5","F8"};
 static const uint8_t nav_scan[]={1,59,60,61,62,63,66};
 static void key(uint8_t scan,uint8_t extra);
+static unsigned abs_u(int v){return v<0?(unsigned)-v:(unsigned)v;}
+static unsigned cap(unsigned v,unsigned max){return v>max?max:v;}
 static void wallpaper(void){
- for(int y=0;y<600;y+=2){
-  for(int x=0;x<800;x+=4){
-   unsigned r,g,b;
-   if(x+y<515){r=dark_ui?23:61;g=dark_ui?41:115;b=dark_ui?77:176;}
-   else if(x*2-y<720){r=dark_ui?33:111;g=dark_ui?43:150;b=dark_ui?75:211;}
-   else if(x-y/2<600){r=dark_ui?14:86;g=dark_ui?64:172;b=dark_ui?85:195;}
-   else{r=dark_ui?31:147;g=dark_ui?41:182;b=dark_ui?81:224;}
-   unsigned l=(unsigned)(600-y)/22;r+=l/2;g+=l;b+=l;
-   panel(x,y,4,2,(r<<16)|(g<<8)|b);
-  }
+ /* Render directly over the entire active framebuffer; no scaled screenshot. */
+ for(int y=0;y<600;y+=4)for(int x=0;x<800;x+=4){
+  int turn=(x-425)*(x-425);
+  int curve_a=175+x/7+turn/2100,curve_b=425-x/4+turn/2900;
+  unsigned d1=abs_u(y-curve_a),d2=abs_u(y-curve_b),d3=abs_u(y-530+x/8-turn/3100);
+  unsigned v1=5100/(23+d1*d1/20),v2=4500/(22+d2*d2/21),v3=3200/(28+d3*d3/16);
+  unsigned sun=cap(65u,65u- cap((unsigned)(((x-585)*(x-585)+(y-165)*(y-165))/460),65u));
+  unsigned r,g,b;
+  if(dark_ui){r=8+v1/2+v3/3+sun/4;g=12+v2/3+v3/5+sun/3;b=27+v1/2+v2/2+v3/4+sun/2;}
+  else{r=237-cap(v1/3+v2/5,74);g=243-cap(v1/5+v2/6,55);b=255-cap(v1/15+v3/16,20);}
+  int px=x*(int)fb_w/800,py=fb_y(y);
+  physical_box(px,py,(x+4)*(int)fb_w/800-px,fb_y(y+4)-py,
+               hexcolor((cap(r,255)<<16)|(cap(g,255)<<8)|cap(b,255)));
  }
 }
 static unsigned bg(unsigned light,unsigned dark){return dark_ui?dark:light;}
@@ -364,13 +381,14 @@ static void desktop_shortcuts(void){
  static const int shortcuts[]={1,2,3};
  for(int j=0;j<3;j++){
   int y=56+92*j,i=shortcuts[j];
-  app_badge(40,y,i,0);
-  card(20,y+43,76,20,5,bg(0xc5d9f4,0x6783ac),bg(0xf1f7ff,0x253559));
-  word(30,y+49,nav_label[i],WHITE,1);
+  app_badge(23,y,i,0);
+  card(5,y+43,65,20,5,bg(0xc5d9f4,0x6783ac),bg(0xf1f7ff,0x253559));
+  word(12,y+49,nav_label[i],WHITE,1);
  }
+ if(launcher_open)return;
  card(539,65,219,86,10,bg(0xc5d9f4,0x6783ac),bg(0xf1f7ff,0x253559));
  word(554,82,"NOVA OS",WHITE,3);
- word(554,117,"DESKTOP / 32 BIT",MUTED,1);
+ word(554,117,fb_w==3840?"3840 X 2160 / 32 BIT":"800 X 600 / 32 BIT",MUTED,1);
 }
 static void floating_panel(void){
  const unsigned edge=bg(0xb2c7f1,0x52648d),body=bg(0xf5f8fc,0x202b4a);
@@ -560,6 +578,33 @@ static void key(uint8_t scan, uint8_t extra){
  }else return;
  draw();
 }
+static void vbe_put(uint16_t idx,uint16_t value){
+ __asm__ volatile("outw %0,%1"::"a"(idx),"Nd"((uint16_t)0x1ce));
+ __asm__ volatile("outw %0,%1"::"a"(value),"Nd"((uint16_t)0x1cf));
+}
+static uint16_t vbe_get(uint16_t idx){
+ uint16_t v;
+ __asm__ volatile("outw %0,%1"::"a"(idx),"Nd"((uint16_t)0x1ce));
+ __asm__ volatile("inw %1,%0":"=a"(v):"Nd"((uint16_t)0x1cf));
+ return v;
+}
+static int try_4k(unsigned base){
+ enum { W=3840,H=2160 };
+ const uint16_t id=vbe_get(0),prev=vbe_get(4);
+ if(id<0xb0c4||id>0xb0c5||(prev&0x41)!=0x41||vbe_get(10)<(W*H*4u+65535u)/65536u||
+    base>UINT32_MAX-W*H*4u||vbe_get(1)!=800||vbe_get(2)!=600||vbe_get(3)!=32)return 0;
+ vbe_put(4,prev|2u);
+ const uint16_t max_x=vbe_get(1),max_y=vbe_get(2),max_bpp=vbe_get(3);
+ vbe_put(4,prev);
+ if(max_x<W||max_y<H||max_bpp<32)return 0;
+ vbe_put(4,0);vbe_put(1,W);vbe_put(2,H);vbe_put(3,32);vbe_put(4,0x41);
+ vbe_put(6,W);vbe_put(8,0);vbe_put(9,0);
+ if(vbe_get(1)==W&&vbe_get(2)==H&&vbe_get(3)==32&&vbe_get(6)==W&&vbe_get(7)>=H&&(vbe_get(4)&0x41)==0x41){
+  fb_w=W;fb_h=H;linestride=W;return 1;
+ }
+ vbe_put(4,0);vbe_put(1,800);vbe_put(2,600);vbe_put(3,32);vbe_put(4,prev);
+ return vbe_get(1)==800&&vbe_get(2)==600&&vbe_get(3)==32&&vbe_get(6)==linestride?0:-1;
+}
 static int open_linear(void){
  const volatile uint8_t *i=(const volatile uint8_t*)0x6000;
  unsigned width=i[18]+(unsigned)i[19]*256,height=i[20]+(unsigned)i[21]*256;
@@ -569,7 +614,7 @@ static int open_linear(void){
    i[31]!=8||i[33]!=8||i[35]!=8||i[32]>24||i[34]>24||i[36]>24||
    i[32]==i[34]||i[32]==i[36]||i[34]==i[36]||(i[32]&7)||(i[34]&7)||(i[36]&7)) return 0;
  redshift=i[32];greenshift=i[34];blueshift=i[36];
- linestride=pitch/4;linear=(volatile uint32_t*)(uintptr_t)base;return 1;
+ linestride=pitch/4;linear=(volatile uint32_t*)(uintptr_t)base;return try_4k(base)>=0;
 }
 static int mouse_x=400, mouse_y=300, previous_buttons;
 static uint8_t mouse_live,mouse_n,mouse_packet[3];
@@ -579,14 +624,14 @@ static void cursor_clear(void){
  if(!cursor_painted)return;
  for(int y=0;y<16;y++)for(int x=0;x<11;x++)
   if(mouse_x+x<800&&mouse_y+y<600)
-   linear[(unsigned)(mouse_y+y)*linestride+mouse_x+x]=cursor_save[y*11+x];
+   linear[(unsigned)(fb_y(mouse_y)+y)*linestride+fb_x(mouse_x)+x]=cursor_save[y*11+x];
  cursor_painted=0;
 }
 static void cursor_paint(void){
  if(!linear||!mouse_live)return;
  for(int y=0;y<16;y++)for(int x=0;x<11;x++){
   if(mouse_x+x>=800||mouse_y+y>=600)continue;
-  volatile uint32_t *p=&linear[(unsigned)(mouse_y+y)*linestride+mouse_x+x];
+  volatile uint32_t *p=&linear[(unsigned)(fb_y(mouse_y)+y)*linestride+fb_x(mouse_x)+x];
   cursor_save[y*11+x]=*p;
   if(x==0 || (y<=12&&x==y/2) || (x>1&&x<5&&y>10&&y<15))*p=hexcolor(0x020811);
   else if(y<=11&&x<y/2)*p=hexcolor(0xecfbff);
@@ -632,7 +677,7 @@ static void click_point(void){
   if(!inside(75,81,638,411))key(68,0);
   return;
  }
- if(active==DESK)for(int i=1;i<=3;i++)if(inside(20,56+92*(i-1),76,64)){key(nav_scan[i],0);return;}
+ if(active==DESK)for(int i=1;i<=3;i++)if(inside(5,56+92*(i-1),65,64)){key(nav_scan[i],0);return;}
  if(active!=DESK&&inside_work(641,83,85,39)){key(1,0);return;}
  if(active==CALC){
   for(int i=0;i<16;i++)if(inside_work(147+(i%4)*124,231+(i/4)*47,109,38)){calc_input(calc_keys[i]);return;}
@@ -693,7 +738,7 @@ static void mouse_byte(uint8_t b){
 void nova_desktop(unsigned int mode){
  uint8_t extra=0;
  if(mode==2){
-  if(open_linear())serial_msg("Nova OS VBE 800x600 ready\n");
+  if(open_linear())serial_msg(fb_w==3840?"Nova OS VBE 3840x2160 ready\n":"Nova OS VBE 800x600 ready\n");
   else {serial_msg("Nova OS VBE mode information rejected\n");return;}
  }else palette();
  mouse_init();draw_cursor_frame();serial_msg("Nova OS native desktop ready\n");
