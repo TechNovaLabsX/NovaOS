@@ -276,47 +276,47 @@ static void editor_recover(void){
  nova_snapshot(&note,&saved_note);note_changed=0;
  serial_msg("editor: memory copy restored\n");
 }
+#define TILE_X(i) (55+234*((i)%3))
+#define TILE_Y(i) (183+154*((i)/3))
+#define TILE_W 222
+#define TILE_H 137
+static const char *const app_label[]={"FILES","TERMINAL","SETTINGS","EDITOR","SKETCH","CALCULATOR"};
+static const char *const app_hint[]={"BUILT-IN DOCUMENTS","COMMAND SHELL","DESKTOP ACCENT","QUICK NOTES","DRAW ON CANVAS","WHOLE-NUMBER MATH"};
+static const char *const app_key[]={"F1","F2","F3","F4","F5","F8"};
+static const unsigned tile_ink[]={0x83ded4,0x9cc5ff,0xc6abff,0xfad1a0,0xffa5cb,0xbbedac};
+static void app_icon(unsigned i,int x,int y,unsigned ink){
+ if(i==0){panel(x,y+3,10,4,ink);round_panel(x,y+6,23,15,3,ink);}
+ if(i==1){word(x,y+1,">",WHITE,2);panel(x+12,y+16,9,2,ink);}
+ if(i==2){for(int a=0;a<3;a++){panel(x,y+3+a*7,23,2,ink);panel(x+4+(a==1?10:0),y+1+a*7,4,6,ink);}}
+ if(i==3){round_panel(x+3,y,18,23,3,ink);for(int a=0;a<3;a++)panel(x+7,y+5+a*5,10,2,0x292342);}
+ if(i==4){panel(x+4,y+17,5,5,ink);for(int a=0;a<6;a++)panel(x+6+a*2,y+15-a*2,5,4,ink);}
+ if(i==5){round_panel(x+2,y,20,23,3,ink);panel(x+6,y+4,12,4,0x25394a);for(int a=0;a<3;a++){panel(x+6+a*5,y+12,3,3,0x25394a);panel(x+6+a*5,y+17,3,3,0x25394a);}}
+}
 static void welcome_screen(void){
- /* Original horizon art; no desktop images or third-party artwork. */
- for(int x=0;x<800;x++){
-  unsigned n=(unsigned)x;
-  int a=419-(int)((n<360?n:800u-n)%360u)/5-(int)((n*17u)%37u)/8;
-  int b=461-(int)((n<515?n:1030-n)%515u)/10;
-  panel(x,a,1,526-a,0x153342);
-  panel(x,b,1,526-b,0x1a4450);
+ word(56,77,"APP LAUNCHER",accent,1);
+ word(55,102,"YOUR APPS",WHITE,4);
+ word(57,147,"OPEN A TILE OR PRESS ITS SHORTCUT KEY.",MUTED,1);
+ card(595,103,149,27,8,0x464267,0x25223e);
+ word(609,113,"SIX BUILT-IN APPS",TEXT,1);
+ for(int i=0;i<6;i++){
+  int x=TILE_X(i),y=TILE_Y(i);
+  round_panel(x+3,y+5,TILE_W,TILE_H,13,0x101022);
+  card(x,y,TILE_W,TILE_H,13,0x4e4e70,0x25263f);
+  round_panel(x+16,y+15,46,46,10,0x363753);
+  app_icon((unsigned)i,x+27,y+26,tile_ink[i]);
+  card(x+171,y+18,35,22,6,0x555677,0x222339);
+  word(x+181,y+25,app_key[i],TEXT,1);
+  word(x+16,y+78,app_label[i],WHITE,2);
+  word(x+16,y+108,app_hint[i],MUTED,1);
  }
- round_panel(51,94,449,347,17,0x091321);
- card(46,88,449,347,17,0x436878,0x132637);
- round_panel(72,111,40,40,10,0x1d4654);
- panel(90,119,3,24,ui_accent());panel(80,130,23,3,ui_accent());
- word(127,122,"TECHNOVA LABS",MUTED,1);
- word(73,175,"NOVA OS",WHITE,5);
- word(73,223,"YOUR DESKTOP WORKSPACE",accent,2);
- panel(74,257,374,1,0x395c6b);
- word(74,277,"OPEN AN APP FROM THE DOCK",TEXT,2);
- word(74,306,"OR PICK A SHORTCUT ON THE RIGHT.",MUTED,1);
- card(74,347,177,47,9,0x385e6c,0x1b3747);
- card(263,347,184,47,9,0x385e6c,0x1b3747);
- word(87,360,"32 BIT BIOS",WHITE,1);
- word(87,377,"EMULATOR PREVIEW",MUTED,1);
- word(277,360,"SESSION MEMORY",WHITE,1);
- word(277,377,"NO DISK CHANGES",MUTED,1);
- round_panel(521,94,232,347,16,0x091321);
- card(516,88,232,347,16,0x416878,0x132637);
- word(539,111,"QUICK LAUNCH",WHITE,2);
- word(540,139,"CLICK OR PRESS A KEY",MUTED,1);
- static const char *const app[]={"Files","Terminal","Settings","Calculator"};
- static const char *const shortkey[]={"F1","F2","F3","F8"};
- for(unsigned i=0;i<4;i++){
-  int ty=167+(int)i*57;
-  card(537,ty,188,45,9,0x3b6171,0x1b3848);
-  word(550,ty+14,app[i],TEXT,2);
-  word(691,ty+16,shortkey[i],accent,1);
- }
+ panel(55,523,689,1,0x424360);
+ word(56,544,"RAM SESSION",accent,1);
+ word(132,544,"REBOOT CLEARS LOCAL WORK.",MUTED,1);
+ word(615,544,"32 BIT BIOS PREVIEW",TEXT,1);
 }
 static void wide_draw(void){
- for(int y=0;y<600;y++)panel(0,y,800,1,((unsigned)(10+y/72)<<16)|((unsigned)(19+y/36)<<8)|(unsigned)(37+y/26));
- panel(0,0,800,41,0x081522);panel(0,40,800,1,0x3b5f6b);
+ for(int y=0;y<600;y++)panel(0,y,800,1,((unsigned)(18+y/58)<<16)|((unsigned)(17+y/84)<<8)|(unsigned)(37+y/35));
+ panel(0,0,800,41,0x161629);panel(0,40,800,1,0x424360);
  round_panel(17,11,21,21,5,0x163c48);
  panel(25,15,3,13,ui_accent());panel(21,20,12,3,ui_accent());
  word(48,14,"NOVA OS",WHITE,2);
@@ -365,7 +365,7 @@ static void wide_draw(void){
   word(305,232,"1 CYAN",TEXT,2);word(521,232,"2 VIOLET",TEXT,2);
   word(254,441,"CHANGES APPLY UNTIL NEXT BOOT.",MUTED,1);
  }
- wide_dock();
+ if(active!=DESK)wide_dock();
 }
 static void draw(void){
  if(linear){wide_draw();return;}
@@ -526,12 +526,12 @@ static int inside(int left,int top,int width,int height){
  return mouse_x>=left&&mouse_x<left+width&&mouse_y>=top&&mouse_y<top+height;
 }
 static void click_point(void){
- for(unsigned i=0;i<6;i++)if(inside(DOCK_LEFT+DOCK_STEP*(int)i,534,DOCK_WIDTH,38)){
+ for(unsigned i=0;i<6;i++)if(active!=DESK&&inside(DOCK_LEFT+DOCK_STEP*(int)i,534,DOCK_WIDTH,38)){
   key((uint8_t)(i==5?66:59+i),0);return;
  }
  if(active==DESK){
-  static const uint8_t shortcut[]={59,60,61,66};
-  for(unsigned i=0;i<4;i++)if(inside(537,167+(int)i*57,188,45)){
+  static const uint8_t shortcut[]={59,60,61,62,63,66};
+  for(int i=0;i<6;i++)if(inside(TILE_X(i),TILE_Y(i),TILE_W,TILE_H)){
    key(shortcut[i],0);return;
   }
  }
