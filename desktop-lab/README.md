@@ -11,6 +11,8 @@ This is a native, independently written Nova OS kernel and boot pipeline, not a 
 - F5 Sketch: choose cyan, violet or amber, then hold and drag the left mouse button in the canvas. Two consecutive clicks on **Clear sketch** clear the current canvas. The picture remains only during the current boot; no file export.
 - The desktop supports the virtual PS/2 mouse and keyboard. No host disk is opened, shared or written. Reboot clears the editor and sketch.
 
+- F8 or the Calc dock button opens the Calculator. Use whole numbers with +, -, ×, and ÷. Division truncates towards zero; C clears; Enter or = evaluates. Supports magnitude up to 99,999,999 and visibly rejects division by zero/overflow. Calculator state is session-only.
+
 ## Build and test
 
 Run `python tools/build.py` from this directory with Python 3.10+, GNU GCC/Binutils with x86-32 output available. The image and component build outputs are written only to `build/`. Build once with `NOVA_LEGACY_DISPLAY=1` to force the smaller VGA test path, then without that variable to rebuild the normal lab image. `tools/package_preview.py` creates a local ZIP and checksum if needed.
@@ -21,6 +23,7 @@ Place a matching local v86 test build in `qa-emulator/build/` and SeaBIOS plus V
     python qa-emulator/animation.py
     python qa-emulator/mouse.py
     python qa-emulator/workspace.py
+    python qa-emulator/calculator.py
 
 The test runner uses localhost, feeds real virtual keyboard/mouse events, checks rendered framebuffer changes, and writes screenshots and test logs into the build folder. The optional keyboard fallback handles the base three apps, not the new 800 × 600 editor or sketch.
 
