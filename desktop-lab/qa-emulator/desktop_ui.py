@@ -1,4 +1,4 @@
-"""Verify the new native workspace layout and clickable shortcut cards."""
+"""Verify the native launcher tiles and window navigation."""
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
 from pathlib import Path
@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright,expect
 import os
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
-out=Path('build/redesign-evidence')
+out=Path('build/launcher-evidence')
 out.mkdir(exist_ok=True)
 with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as h:
     Thread(target=h.serve_forever,daemon=True).start()
@@ -34,10 +34,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),Quiet) as h:
             (out/(name+'.png')).write_bytes(b64decode(canvas.evaluate("c=>c.toDataURL().split(',')[1]")))
         assert canvas.evaluate('c=>c.width===800 && c.height===600')
         capture('desktop')
-        click(605,190);expect(log).to_contain_text('desktop: files');capture('files')
-        click(675,100);expect(log).to_contain_text('desktop: home')
-        click(604,249);expect(log).to_contain_text('desktop: terminal');capture('terminal')
-        click(675,100)
-        click(606,359);expect(log).to_contain_text('desktop: calculator');capture('calculator')
-        print('PASS new shortcut cards, Files, Terminal, Calculator, and window back action through the virtual mouse')
+        for i,name in enumerate(("files","terminal","settings","editor","sketch","calculator")):
+            click(140+234*(i%3),260+154*(i//3))
+            expect(log).to_contain_text('desktop: '+name)
+            capture(name)
+            click(675,100)
+            assert log.inner_text().rstrip().endswith('desktop: home')
+        print('PASS six launcher tiles and six return-home actions through PS/2 mouse')
         b.close()
