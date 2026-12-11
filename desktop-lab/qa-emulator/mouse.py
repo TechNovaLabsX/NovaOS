@@ -17,14 +17,14 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server:
   expect(log).to_contain_text("desktop: mouse ready",timeout=12000)
   expect(log).to_contain_text("Nova OS native desktop ready")
   for _ in range(5):
-   page.evaluate("window.nova.bus.send('mouse-delta',[-50,-50])")
+   page.evaluate("window.nova.bus.send('mouse-delta',[-50,8])")
    page.wait_for_timeout(150)
   page.evaluate("window.nova.bus.send('mouse-click',[true,false,false])")
   page.wait_for_timeout(150)
   page.evaluate("window.nova.bus.send('mouse-click',[false,false,false])")
   expect(log).to_contain_text("desktop: files",timeout=5000)
   for _ in range(5):
-   page.evaluate("window.nova.bus.send('mouse-delta',[34,58])")
+   page.evaluate("window.nova.bus.send('mouse-delta',[34,4])")
    page.wait_for_timeout(150)
   page.evaluate("window.nova.bus.send('mouse-click',[true,false,false])")
   page.wait_for_timeout(150)
