@@ -4,7 +4,7 @@ This is a native, independently written Nova OS kernel and boot pipeline, not a 
 
 ## New desktop design
 
-The 800 × 600 native desktop opens with an original aurora wallpaper, floating app launcher, in-session recent app and dock. Click within the search box (or press Tab), type an app name and press Enter to open the first match. Esc clears the query and goes Home. F9 or the top-right control switches the entire desktop and apps between dark and light. No external icons, wallpaper or screenshot are embedded. No account creation, password sign-in, biometrics, or real lock screen is implemented.
+This alternate preview was inspired by KDE Plasma’s desktop layout. The independently written Nova OS kernel renders a geometric desktop, a floating bottom panel, clickable desktop shortcuts, an Apps menu with search, and a Show desktop button. F10 opens the launcher, F9 swaps themes. Click a pinned app or use F1–F5/F8. This is not KDE Plasma, Linux, or a port; no KDE sources or assets are included. The previous Aurora preview remains available separately.
 
 ## What runs
 
