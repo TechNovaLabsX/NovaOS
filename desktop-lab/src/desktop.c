@@ -56,7 +56,7 @@ static void serial_msg(const char *s){
 }
 #define WORK_X 58
 static int render_x;
-static uint8_t dark_ui=1, skin_app, recent;
+static uint8_t dark_ui=0, skin_app, recent, launcher_open;
 static char query[23];
 static uint8_t qlen,search_on;
 static uint32_t color(unsigned c){
@@ -273,20 +273,16 @@ static const char *const nav_label[]={"Overview","Files","Terminal","Settings","
 static const char *const nav_key[]={"Esc","F1","F2","F3","F4","F5","F8"};
 static const uint8_t nav_scan[]={1,59,60,61,62,63,66};
 static void key(uint8_t scan,uint8_t extra);
-static unsigned dist(int v){return v<0?(unsigned)-v:(unsigned)v;}
-static unsigned min_u(unsigned a,unsigned b){return a<b?a:b;}
-static void aurora(void){
- /* All artwork is rendered locally into the booted OS framebuffer. */
- for(int y=32;y<600;y+=3){
+static void wallpaper(void){
+ for(int y=0;y<600;y+=2){
   for(int x=0;x<800;x+=4){
-   int bend=(x-420)*(x-420)/1400;
-   unsigned p=1300/(10+dist(y-290+bend-x/9)),q=1800/(14+dist(y-560+bend+x/4));
-   unsigned r=900/(9+dist(y-147+x/3+(x-300)*(x-300)/2500));
-   unsigned base=3+(unsigned)y/35;
-   unsigned rr,gg,bb;
-   if(dark_ui){rr=9+base+p/2+r;gg=12+base+q/2+p/5;bb=27+base+q+p/2+r/2;}
-   else{rr=238-min_u(68,p/3+q/4+r/3);gg=244-min_u(47,p/4+q/5);bb=255-min_u(16,q/10);}
-   panel(x,y,4,3,(rr<<16)|(gg<<8)|bb);
+   unsigned r,g,b;
+   if(x+y<515){r=dark_ui?23:61;g=dark_ui?41:115;b=dark_ui?77:176;}
+   else if(x*2-y<720){r=dark_ui?33:111;g=dark_ui?43:150;b=dark_ui?75:211;}
+   else if(x-y/2<600){r=dark_ui?14:86;g=dark_ui?64:172;b=dark_ui?85:195;}
+   else{r=dark_ui?31:147;g=dark_ui?41:182;b=dark_ui?81:224;}
+   unsigned l=(unsigned)(600-y)/22;r+=l/2;g+=l;b+=l;
+   panel(x,y,4,2,(r<<16)|(g<<8)|b);
   }
  }
 }
@@ -362,28 +358,43 @@ static void welcome_screen(void){
   word(x+10,y+62,nav_label[i],WHITE,1);
  }
  if(!matches)word(246,221,"NO BUILT-IN APPS MATCH.",MUTED,1);
- word(243,453,"F1-F5 / F8 OPEN APPS.  F9 SWITCHES THEME.",MUTED,1);
+ word(243,453,"F10 CLOSES APPS. F9 SWITCHES THEME.",MUTED,1);
 }
-static void aurora_dock(void){
- card(194,536,411,48,16,bg(0xa9bcdf,0x59739a),bg(0xe5efff,0x202b4a));
- for(int i=0;i<7;i++){
-  app_badge(DOCK_X(i),545,i,1);
-  if(active==i)round_panel(DOCK_X(i)+9,577,10,3,1,icon_color(i));
+static void desktop_shortcuts(void){
+ static const int shortcuts[]={1,2,3};
+ for(int j=0;j<3;j++){
+  int y=56+92*j,i=shortcuts[j];
+  app_badge(40,y,i,0);
+  card(20,y+43,76,20,5,bg(0xc5d9f4,0x6783ac),bg(0xf1f7ff,0x253559));
+  word(30,y+49,nav_label[i],WHITE,1);
  }
+ card(539,65,219,86,10,bg(0xc5d9f4,0x6783ac),bg(0xf1f7ff,0x253559));
+ word(554,82,"NOVA OS",WHITE,3);
+ word(554,117,"DESKTOP / 32 BIT",MUTED,1);
+}
+static void floating_panel(void){
+ const unsigned edge=bg(0xb2c7f1,0x52648d),body=bg(0xf5f8fc,0x202b4a);
+ round_panel(15,543,770,48,14,bg(0x708da9,0x151c31));
+ card(12,539,775,48,14,edge,body);
+ card(24,548,85,29,6,edge,bg(0xe0edff,0x344566));
+ word(37,558,launcher_open?"Close":"Apps",WHITE,2);
+ for(int i=1;i<=6;i++){
+  int x=127+44*(i-1);
+  app_badge(x,547,i,1);
+  if(active==i)round_panel(x+8,578,12,2,1,icon_color(i));
+ }
+ panel(399,548,1,30,edge);
+ word(414,557,active?nav_label[active]:"Desktop",MUTED,1);
+ card(555,548,91,29,6,edge,body);
+ word(569,559,"Show desktop",TEXT,1);
+ card(654,548,119,29,6,edge,body);
+ word(666,559,dark_ui?"Light theme / F9":"Dark theme / F9",TEXT,1);
 }
 static void wide_draw(void){
  render_x=0;skin_app=0;
- aurora();
- panel(0,0,800,33,bg(0xe7effe,0x11172b));
- panel(0,32,800,1,bg(0xa8bbe2,0x44577c));
- mark(18,8,1);word(45,10,"Nova OS",WHITE,2);
- word(167,12,active==DESK?"Apps / Launcher":"Apps / Workspace",MUTED,1);
- word(540,12,"32 BIT PREVIEW",MUTED,1);
- card(650,5,134,24,7,bg(0xa2b5de,0x596a92),bg(0xf4f7ff,0x222d49));
- word(663,13,dark_ui?"LIGHT THEME / F9":"DARK THEME / F9",WHITE,1);
- if(active==DESK){
-  welcome_screen();aurora_dock();return;
- }
+ wallpaper();
+ if(active==DESK)desktop_shortcuts();
+ else{
  skin_app=1;render_x=WORK_X;
  if(active==FILES){
   wide_window("FILES");
@@ -425,7 +436,8 @@ static void wide_draw(void){
   word(305,232,"1 CYAN",TEXT,2);word(521,232,"2 VIOLET",TEXT,2);
   word(254,441,"CHANGES APPLY UNTIL NEXT BOOT.",MUTED,1);
  }
- render_x=0;skin_app=0;aurora_dock();
+ }
+ render_x=0;skin_app=0;if(launcher_open)welcome_screen();floating_panel();
 }
 static void draw(void){
  if(linear){wide_draw();return;}
@@ -487,8 +499,9 @@ static const char keys[58]={
  [44]='z',[45]='x',[46]='c',[47]='v',[48]='b',[49]='n',[50]='m',[51]=',',[52]='.',[53]='/',[57]=' '
 };
 static void key(uint8_t scan, uint8_t extra){
+ if(linear&&!extra&&scan==68){launcher_open^=1;search_on=0;qlen=0;query[0]=0;draw();return;}
  if(linear&&!extra&&scan==67){dark_ui^=1;serial_msg(dark_ui?"theme: dark\n":"theme: light\n");draw();return;}
- if(linear&&active==DESK&&!extra){
+ if(linear&&launcher_open&&!extra){
   if(scan==15){search_on^=1;draw();return;}
   if(scan==1&&(qlen||search_on)){qlen=0;query[0]=0;search_on=0;}
   if(search_on&&scan<sizeof(keys)){
@@ -504,13 +517,14 @@ static void key(uint8_t scan, uint8_t extra){
   }
  }
 
+ if(linear&&!extra&&scan==1&&launcher_open){launcher_open=0;draw();return;}
  if(!extra&&scan==1){active=DESK;viewing=0;serial_msg("desktop: home\n");draw();return;}
  if(!extra&&scan>=59&&scan<=(linear?63:61)){
-  active=(uint8_t)(scan-58);recent=active;viewing=0;clear_armed=0;
+  active=(uint8_t)(scan-58);launcher_open=0;recent=active;viewing=0;clear_armed=0;
   serial_msg(active==FILES?"desktop: files\n":active==TERM?"desktop: terminal\n":active==EDITOR?"desktop: editor\n":active==SKETCH?"desktop: sketch\n":"desktop: settings\n");
   draw();return;
  }
- if(linear&&!extra&&scan==66){active=CALC;recent=active;viewing=0;clear_armed=0;serial_msg("desktop: calculator\n");draw();return;}
+ if(linear&&!extra&&scan==66){active=CALC;launcher_open=0;recent=active;viewing=0;clear_armed=0;serial_msg("desktop: calculator\n");draw();return;}
  char c=(!extra&&scan<sizeof(keys))?keys[scan]:0;
  if(active==CALC){
   if(!extra&&scan==13)c=shift_down?'+':'=';
@@ -606,14 +620,19 @@ static int inside_work(int left,int top,int width,int height){
  return inside(left+WORK_X,top,width,height);
 }
 static void click_point(void){
- if(inside(650,5,134,24)){key(67,0);return;}
- for(int i=0;i<7;i++)if(inside(DOCK_X(i)-4,540,39,37)){key(nav_scan[i],0);return;}
- if(active==DESK){
+ if(inside(24,548,85,29)){key(68,0);return;}
+ if(inside(654,548,119,29)){key(67,0);return;}
+ if(inside(555,548,91,29)){launcher_open=0;key(1,0);return;}
+ for(int i=1;i<=6;i++)if(inside(122+44*(i-1),543,40,37)){key(nav_scan[i],0);return;}
+ if(launcher_open){
   if(inside(350,103,338,36)){search_on=1;draw();return;}
   if(inside(89,200,119,34)){query[0]=0;qlen=0;search_on=0;draw();return;}
   if(recent&&inside(89,294,119,38)){key(nav_scan[recent],0);return;}
   for(int i=1;i<=6;i++)if(find_name(nav_label[i])&&inside(APP_X(i),APP_Y(i),96,85)){key(nav_scan[i],0);return;}
+  if(!inside(75,81,638,411))key(68,0);
+  return;
  }
+ if(active==DESK)for(int i=1;i<=3;i++)if(inside(20,56+92*(i-1),76,64)){key(nav_scan[i],0);return;}
  if(active!=DESK&&inside_work(641,83,85,39)){key(1,0);return;}
  if(active==CALC){
   for(int i=0;i<16;i++)if(inside_work(147+(i%4)*124,231+(i/4)*47,109,38)){calc_input(calc_keys[i]);return;}
@@ -658,7 +677,7 @@ static void mouse_byte(uint8_t b){
  int dy=(int)mouse_packet[2]-((h&0x20)?256:0);
  int ox=mouse_x,oy=mouse_y;
  mouse_x=clamp_axis(mouse_x+dx,799);mouse_y=clamp_axis(mouse_y-dy,599);
- if(active==SKETCH&&(h&1)&&inside_work(CANVAS_X,CANVAS_Y,NOVA_CANVAS_W*CANVAS_SCALE,NOVA_CANVAS_H*CANVAS_SCALE)){
+ if(active==SKETCH&&!launcher_open&&(h&1)&&inside_work(CANVAS_X,CANVAS_Y,NOVA_CANVAS_W*CANVAS_SCALE,NOVA_CANVAS_H*CANVAS_SCALE)){
   int px=(mouse_x-CANVAS_X-WORK_X)/CANVAS_SCALE,py=(mouse_y-CANVAS_Y)/CANVAS_SCALE;
   int sx=px,sy=py;
   if(previous_buttons&&ox>=CANVAS_X+WORK_X&&ox<CANVAS_X+WORK_X+NOVA_CANVAS_W*CANVAS_SCALE&&oy>=CANVAS_Y&&oy<CANVAS_Y+NOVA_CANVAS_H*CANVAS_SCALE){sx=(ox-CANVAS_X-WORK_X)/CANVAS_SCALE;sy=(oy-CANVAS_Y)/CANVAS_SCALE;}
