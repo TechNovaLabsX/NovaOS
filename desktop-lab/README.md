@@ -4,7 +4,15 @@ This is a native, independently written Nova OS kernel and boot pipeline, not a 
 
 ## New desktop design
 
-This alternate preview was inspired by KDE Plasma’s desktop layout. The independently written Nova OS kernel renders a geometric desktop, a floating bottom panel, clickable desktop shortcuts, an Apps menu with search, and a Show desktop button. F10 opens the launcher, F9 swaps themes. Click a pinned app or use F1–F5/F8. This is not KDE Plasma, Linux, or a port; no KDE sources or assets are included. The previous Aurora preview remains available separately.
+The high-resolution Nova OS preview draws directly at 3840 × 2160 on QEMU 10.0.13's standard VGA with 64 MiB of video RAM. On unsupported displays it retains the native 800 × 600 mode. It uses an original dark aurora backdrop, floating Apps window, clickable shortcuts, F9 theme switch, and a bottom panel. The mobile/reference images are not embedded. No login, account storage, biometrics, hardware validation, or actual KDE components are provided.
+
+## Run the 4K preview
+
+Use an isolated x86 QEMU emulator with stock SeaBIOS and standard VGA. Do not flash the image or attach physical disks. Example from a directory containing the unpacked image:
+
+    qemu-system-i386 -m 128 -vga none -device VGA,vgamem_mb=64 -drive file=Nova-OS-32-bit-4K.img,format=raw,if=ide,snapshot=on -nic none
+
+Run `qa-emulator/native_4k.py` with Pillow and the paths `NOVA_QEMU`, `NOVA_QEMU_SHARE`, and `NOVA_SEABIOS` set. It verifies the QEMU screendump dimensions, native keyboard/mouse workflows and 800 × 600 fallback without changing the input disk.
 
 ## What runs
 
