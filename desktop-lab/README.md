@@ -4,7 +4,7 @@ This is a native, independently written Nova OS kernel and boot pipeline, not a 
 
 ## New desktop design
 
-The 800 × 600 desktop now opens to a 3 × 2 launcher grid. Each tile shows its app icon, purpose, and keyboard shortcut. The dock remains available inside apps for direct switching. The main app windows share a consistent header with a clickable Esc button. The 320 × 200 fallback retains the previous layout.
+The 800 × 600 desktop uses a light workspace with persistent app navigation on the left, a redesigned Overview, and matching app panels. The sidebar switches directly between apps. Overview or Esc returns home. The old tile grid and bottom dock have been removed. The 320 × 200 fallback retains its previous layout.
 
 ## What runs
 
@@ -15,7 +15,7 @@ The 800 × 600 desktop now opens to a 3 × 2 launcher grid. Each tile shows its 
 - F5 Sketch: choose cyan, violet or amber, then hold and drag the left mouse button in the canvas. Two consecutive clicks on **Clear sketch** clear the current canvas. The picture remains only during the current boot; no file export.
 - The desktop supports the virtual PS/2 mouse and keyboard. No host disk is opened, shared or written. Reboot clears the editor and sketch.
 
-- F8 or the Calc dock button opens the Calculator. Use whole numbers with +, -, ×, and ÷. Division truncates towards zero; C clears; Enter or = evaluates. Supports magnitude up to 99,999,999 and visibly rejects division by zero/overflow. Calculator state is session-only.
+- F8 or Calculator in the sidebar opens the Calculator. Use whole numbers with +, -, ×, and ÷. Division truncates towards zero; C clears; Enter or = evaluates. Supports magnitude up to 99,999,999 and visibly rejects division by zero/overflow. Calculator state is session-only.
 
 ## Build and test
 
