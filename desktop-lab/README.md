@@ -4,7 +4,7 @@ This is a native, independently written Nova OS kernel and boot pipeline, not a 
 
 ## New desktop design
 
-The 800 × 600 desktop now includes an original landscape, a top status bar, a six-app dock with an active indicator, and quick-launch cards for Files, Terminal, Settings and Calculator. The main app windows share a consistent header with a clickable Esc button. The 320 × 200 fallback retains the previous layout.
+The 800 × 600 desktop now opens to a 3 × 2 launcher grid. Each tile shows its app icon, purpose, and keyboard shortcut. The dock remains available inside apps for direct switching. The main app windows share a consistent header with a clickable Esc button. The 320 × 200 fallback retains the previous layout.
 
 ## What runs
 
