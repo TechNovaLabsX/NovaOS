@@ -69,7 +69,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Quiet) as server:
         key(63)
         retained=snap("sketch-retained")
         assert retained.getpixel((460,321))==drawing.getpixel((460,321))
-        move(-62,4,6)
+        move(-53,4,6)
         button(True);button(False)
         assert "sketch: cleared" not in log.inner_text()
         button(True);button(False)
